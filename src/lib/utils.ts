@@ -13,16 +13,22 @@ export interface PaymentParams {
   label: string // payment description
 }
 
-// Encode payment params to URL-safe base64
+// Encode payment params to URL-safe base64 (browser compatible)
 export function encodePaymentLink(params: PaymentParams): string {
   const json = JSON.stringify(params)
-  return Buffer.from(json).toString('base64url')
+  // Use btoa and make it URL-safe
+  const base64 = btoa(unescape(encodeURIComponent(json)))
+  return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
 // Decode payment params from URL
 export function decodePaymentLink(encoded: string): PaymentParams | null {
   try {
-    const json = Buffer.from(encoded, 'base64url').toString()
+    // Restore base64 from URL-safe format
+    let base64 = encoded.replace(/-/g, '+').replace(/_/g, '/')
+    // Add padding if needed
+    while (base64.length % 4) base64 += '='
+    const json = decodeURIComponent(escape(atob(base64)))
     const parsed = JSON.parse(json)
     
     // Validate required fields
