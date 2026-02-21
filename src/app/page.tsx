@@ -25,7 +25,22 @@ export default function Home() {
 
   const handleCopy = async () => {
     if (!generatedUrl) return
-    await navigator.clipboard.writeText(generatedUrl)
+    
+    try {
+      // Try modern Clipboard API first
+      await navigator.clipboard.writeText(generatedUrl)
+    } catch {
+      // Fallback for iframes/restricted contexts
+      const textArea = document.createElement('textarea')
+      textArea.value = generatedUrl
+      textArea.style.position = 'fixed'
+      textArea.style.left = '-9999px'
+      document.body.appendChild(textArea)
+      textArea.select()
+      document.execCommand('copy')
+      document.body.removeChild(textArea)
+    }
+    
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
